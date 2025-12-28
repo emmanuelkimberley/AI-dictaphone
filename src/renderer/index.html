@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';">
+  <title>Voice Dictation</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Voice Dictation</h1>
+      <p class="subtitle">Local speech-to-text using Whisper</p>
+    </header>
+
+    <!-- Model Download Section (hidden when ready) -->
+    <div id="download-section" class="download-section hidden">
+      <button id="download-btn" class="download-btn">
+        Download Whisper Model (~500MB)
+      </button>
+      <div id="progress-container" class="progress-container hidden">
+        <div class="progress-bar">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+        <span id="progress-text" class="progress-text">0%</span>
+      </div>
+    </div>
+
+    <!-- Recording Mode Toggle -->
+    <div class="mode-toggle">
+      <label class="toggle-label">Recording Mode:</label>
+      <div class="toggle-buttons">
+        <button id="mode-click" class="mode-btn active" data-mode="click">
+          Click to Toggle
+        </button>
+        <button id="mode-push" class="mode-btn" data-mode="push">
+          Push to Talk
+        </button>
+      </div>
+    </div>
+
+    <!-- Language Selection -->
+    <div class="language-select">
+      <label class="toggle-label" for="language">Language:</label>
+      <select id="language" class="language-dropdown">
+        <option value="auto">Auto-detect</option>
+        <option value="en">English</option>
+        <option value="fr">French</option>
+        <option value="de">German</option>
+        <option value="es">Spanish</option>
+        <option value="it">Italian</option>
+        <option value="pt">Portuguese</option>
+        <option value="nl">Dutch</option>
+        <option value="pl">Polish</option>
+        <option value="ru">Russian</option>
+        <option value="zh">Chinese</option>
+        <option value="ja">Japanese</option>
+        <option value="ko">Korean</option>
+      </select>
+    </div>
+
+    <!-- Record Button -->
+    <div class="record-section">
+      <button id="record-btn" class="record-btn" disabled>
+        <div class="record-icon"></div>
+      </button>
+      <p id="record-hint" class="record-hint">Click to start recording</p>
+    </div>
+
+    <!-- Status -->
+    <div class="status-section">
+      <span id="status" class="status">Initializing...</span>
+    </div>
+
+    <!-- Transcription Output -->
+    <div class="output-section">
+      <div class="output-header">
+        <label for="transcription">Transcription:</label>
+        <div class="output-toolbar">
+          <!-- AI Preset Dropdown -->
+          <div id="ai-controls" class="ai-dropdown-wrapper hidden">
+            <button id="ai-dropdown-btn" class="toolbar-btn" title="AI Reformat">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+              </svg>
+              <svg class="dropdown-arrow" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M6 9l6 6 6-6"/>
+              </svg>
+            </button>
+            <div id="ai-dropdown-menu" class="dropdown-menu hidden">
+              <div id="preset-list-dropdown">
+                <!-- Populated dynamically -->
+              </div>
+              <div class="dropdown-divider"></div>
+              <button id="manage-presets-btn" class="dropdown-item">Manage Presets...</button>
+              <button id="ai-settings-btn" class="dropdown-item">AI Settings...</button>
+            </div>
+          </div>
+          <!-- AI Not Configured Notice (shows as tooltip) -->
+          <div id="ai-not-configured" class="ai-dropdown-wrapper">
+            <button id="ai-setup-btn" class="toolbar-btn" title="Configure AI">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+              </svg>
+            </button>
+          </div>
+          <!-- Copy Button -->
+          <button id="copy-btn" class="toolbar-btn" title="Copy to clipboard" disabled>
+            <svg id="copy-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <svg id="check-icon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </button>
+          <!-- Clear Button -->
+          <button id="clear-btn" class="toolbar-btn" title="Clear text">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <textarea
+        id="transcription"
+        class="transcription-area"
+        placeholder="Your transcription will appear here..."
+      ></textarea>
+      <!-- Send to AI Button -->
+      <div id="send-to-ai-section" class="send-to-ai-section hidden">
+        <button id="send-to-ai-trigger" class="send-to-ai-btn" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+          </svg>
+          Send to AI
+        </button>
+      </div>
+    </div>
+
+    <!-- AI Settings Modal -->
+    <div id="ai-settings-modal" class="modal hidden">
+      <div class="modal-overlay"></div>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>AI Settings</h2>
+          <button id="close-settings-btn" class="close-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="setting-row">
+            <label for="ai-provider">Provider:</label>
+            <select id="ai-provider">
+              <option value="openai">OpenAI (GPT)</option>
+              <option value="anthropic">Anthropic (Claude)</option>
+              <option value="gemini">Google (Gemini)</option>
+              <option value="deepseek">DeepSeek</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <label for="api-key">API Key:</label>
+            <div class="api-key-row">
+              <input type="password" id="api-key" placeholder="Enter your API key">
+              <button id="test-key-btn" class="test-btn" type="button">Test Key</button>
+            </div>
+          </div>
+          <div id="test-key-status" class="test-key-status hidden"></div>
+          <div class="setting-row">
+            <label for="ai-model">Model (optional):</label>
+            <input type="text" id="ai-model" placeholder="e.g., gpt-4 or claude-3-sonnet-20240229">
+          </div>
+          <div class="setting-hint">
+            Get your API key from <a href="#" id="openai-link">OpenAI</a>, <a href="#" id="anthropic-link">Anthropic</a>, <a href="#" id="gemini-link">Gemini</a>, or <a href="#" id="deepseek-link">DeepSeek</a>
+          </div>
+          <button id="save-ai-settings-btn" class="save-btn">Save Settings</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Preset Management Modal -->
+    <div id="presets-modal" class="modal hidden">
+      <div class="modal-overlay"></div>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Manage Presets</h2>
+          <button id="close-modal-btn" class="close-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div id="presets-list" class="presets-list">
+            <!-- Populated dynamically -->
+          </div>
+          <div class="new-preset-form">
+            <input type="text" id="new-preset-name" placeholder="Preset name (e.g., Summarize)">
+            <textarea id="new-preset-prompt" placeholder="Enter AI instruction (e.g., Summarize the main points as bullet points)"></textarea>
+            <button id="save-preset-btn" class="save-btn">Add Preset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Preset Modal -->
+    <div id="edit-preset-modal" class="modal hidden">
+      <div class="modal-overlay"></div>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Edit Preset</h2>
+          <button id="close-edit-modal-btn" class="close-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="edit-preset-form">
+            <input type="hidden" id="edit-preset-id">
+            <input type="text" id="edit-preset-name" placeholder="Preset name">
+            <textarea id="edit-preset-prompt" placeholder="Enter AI instruction"></textarea>
+            <button id="update-preset-btn" class="save-btn">Save Changes</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Send to AI Modal -->
+    <div id="send-to-ai-modal" class="modal hidden">
+      <div class="modal-overlay"></div>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Send to AI</h2>
+          <button id="close-send-modal-btn" class="close-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="setting-row">
+            <label>Select Providers:</label>
+            <div id="provider-checkboxes" class="provider-list">
+              <!-- Populated dynamically -->
+            </div>
+            <div id="no-providers-message" class="no-providers-message hidden">
+              No AI providers configured. Please add API keys in AI Settings.
+            </div>
+          </div>
+          <div class="setting-row">
+            <label>Prompt (optional):</label>
+            <select id="send-prompt-preset" class="prompt-preset-select">
+              <option value="">-- Select a preset --</option>
+              <!-- Populated from existing presets -->
+            </select>
+            <textarea id="send-prompt" class="send-prompt-textarea" placeholder="Enter instructions for the AI, or leave blank to just send the transcript"></textarea>
+          </div>
+          <button id="send-to-providers-btn" class="save-btn" disabled>Send</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Response Modal Template -->
+    <template id="ai-response-template">
+      <div class="modal ai-response-modal">
+        <div class="modal-overlay"></div>
+        <div class="modal-content ai-response-content">
+          <div class="modal-header">
+            <h2 class="response-provider-name">Provider Name</h2>
+            <button class="close-response-btn close-btn">&times;</button>
+          </div>
+          <div class="modal-body">
+            <div class="response-status">
+              <div class="spinner"></div>
+              <span>Waiting for response...</span>
+            </div>
+            <div class="response-text-container hidden">
+              <div class="response-text"></div>
+              <button class="copy-response-btn toolbar-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                Copy Response
+              </button>
+            </div>
+            <div class="response-error hidden"></div>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <!-- AI Response Modals Container -->
+    <div id="ai-response-container"></div>
+
+    <!-- AI Processing Overlay -->
+    <div id="ai-processing" class="ai-processing hidden">
+      <div class="ai-processing-content">
+        <div class="spinner"></div>
+        <span>Reformatting with AI...</span>
+      </div>
+    </div>
+
+    <!-- Error Display -->
+    <div id="error-section" class="error-section hidden">
+      <span id="error-text" class="error-text"></span>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

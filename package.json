@@ -1,0 +1,71 @@
+{
+  "name": "voice-dictation",
+  "version": "1.0.0",
+  "description": "A simple voice dictation tool using Whisper for local speech-to-text transcription",
+  "main": "dist/main/main.js",
+  "author": "Voice Dictation",
+  "license": "MIT",
+  "scripts": {
+    "copy-static": "cpy \"src/renderer/*.html\" \"src/renderer/*.css\" dist/renderer/",
+    "dev": "npm run build && concurrently \"npm run watch\" \"wait-on dist/main/main.js && electron .\"",
+    "watch": "tsc -w",
+    "build": "tsc && npm run copy-static",
+    "start": "npm run build && electron .",
+    "package": "npm run build && electron-builder --win",
+    "postinstall": "electron-builder install-app-deps"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "concurrently": "^8.2.2",
+    "cpy-cli": "^5.0.0",
+    "electron": "^28.0.0",
+    "electron-builder": "^24.9.1",
+    "typescript": "^5.3.2",
+    "wait-on": "^7.2.0"
+  },
+  "build": {
+    "appId": "com.voicedictation.app",
+    "productName": "Voice Dictation",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "models/**/*",
+      "!models/.gitkeep"
+    ],
+    "extraResources": [
+      {
+        "from": "models",
+        "to": "models",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "bin",
+        "to": "bin",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}

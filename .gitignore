@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+release/
+
+# Whisper models (large files)
+models/*.bin
+models/*.ggml
+
+# Binary executables (download separately)
+bin/
+
+# Audio files
+*.wav
+*.webm
+*.mp3
+*.ogg
+
+# IDE
+.vscode/
+.idea/
+.claude/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment
+.env
+.env.local
+
+# Temporary files
+tmp/
+temp/
+*.tmp

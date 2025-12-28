@@ -1,0 +1,53 @@
+appId: com.voicedictation.app
+productName: Voice Dictation
+copyright: Copyright © 2024
+
+directories:
+  output: release
+  buildResources: assets
+
+files:
+  - dist/**/*
+  - "!dist/**/*.map"
+  - "!dist/**/*.d.ts"
+
+extraResources:
+  - from: models
+    to: models
+    filter:
+      - "**/*"
+      - "!.gitkeep"
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: assets/icon.ico
+  artifactName: "${productName}-${version}-Setup.${ext}"
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Voice Dictation
+  uninstallDisplayName: Voice Dictation
+  license: LICENSE
+  installerIcon: assets/icon.ico
+  uninstallerIcon: assets/icon.ico
+  installerHeaderIcon: assets/icon.ico
+
+# Rebuild native modules for Electron
+electronDownload:
+  cache: .cache/electron
+
+npmRebuild: true
+nodeGypRebuild: false
+
+# asar configuration
+asar: true
+asarUnpack:
+  - "**/*.node"
+  - "**/node_modules/whisper-node/**"
